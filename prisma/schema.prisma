@@ -1,0 +1,723 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              String        @id @default(cuid())
+  name            String?
+  email           String?       @unique
+  phone           String?
+  password        String?
+  role            Role          @default(ADMIN)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  activeCompanyId String?
+  auditLogs       AuditLog[]
+  companies       CompanyUser[]
+  feedbacks       Feedback[]
+  subscription    Subscription?
+}
+
+model Company {
+  id                      String               @id @default(cuid())
+  name                    String
+  companyCode             String?              @unique
+  taxNumber               String?              @unique
+  taxOffice               String?
+  city                    String?
+  address                 String?
+  stampUrl                String?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  email                   String?
+  mersisNo                String?
+  phone                   String?
+  signatureUrl            String?
+  tradeRegistryNo         String?
+  web                     String?
+  auditLogs               AuditLog[]
+  branches                Branch[]
+  communicationLogs       CommunicationLog[]
+  subscription            CompanySubscription?
+  users                   CompanyUser[]
+  contacts                Contact[]
+  stocks                  Stock[]
+  invoices                Invoice[]
+  transactions            Transaction[]
+  creditTransactions      CreditTransaction[]
+  documentTemplates       DocumentTemplate[]
+  integrationSettings     IntegrationSettings?
+  mailSettings            MailSettings?
+  mailTemplates           MailTemplate[]
+  personnel               Personnel[]
+  puantaj                 Puantaj[]
+  receivedReconciliations Reconciliation[]     @relation("ReceivedReconciliations")
+  sentReconciliations     Reconciliation[]     @relation("SentReconciliations")
+  salaryAttachments       SalaryAttachment[]
+  vehicles                Vehicle[]
+}
+
+model Personnel {
+  id                String             @id @default(cuid())
+  externalId        String?
+  name              String
+  tcNo              String?
+  gender            String?
+  companyCode       String?
+  branchCode        String?
+  accountNo         String?
+  iban              String?
+  bank              String?
+  startDate         DateTime?
+  endDate           DateTime?
+  phone             String?
+  email             String?
+  branchName        String?
+  department        String?
+  position          String?
+  salary            Decimal?           @db.Decimal(18, 2)
+  fatherName        String?
+  birthPlace        String?
+  education         String?
+  address           String?
+  city              String?
+  district          String?
+  contractDate      DateTime?
+  militaryStatus    String?
+  maritalStatus     String?
+  category          String?
+  companyId         String
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  leaves            AnnualLeave[]
+  company           Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  puantaj           Puantaj[]
+  salaryAttachments SalaryAttachment[]
+
+  @@index([companyId])
+}
+
+model Branch {
+  id                   String   @id @default(cuid())
+  name                 String
+  branchCode           String?
+  address              String?
+  city                 String?
+  companyId            String
+  personnelContractUrl String?
+  kepContractUrl       String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  company              Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model CompanyUser {
+  id               String      @id @default(cuid())
+  userId           String
+  companyId        String
+  role             CompanyRole @default(VIEWER)
+  canAdd           Boolean     @default(false)
+  canDelete        Boolean     @default(false)
+  canEdit          Boolean     @default(false)
+  menuAccess       Json?
+  canManageCompany Boolean     @default(false)
+  company          Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, companyId])
+}
+
+model Subscription {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  planName     String    @default("Basic")
+  companyLimit Int       @default(100)
+  expiresAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id])
+}
+
+model Vehicle {
+  id                     String        @id @default(cuid())
+  plate                  String        @unique
+  brand                  String
+  model                  String
+  year                   Int
+  companyId              String?
+  companyCode            String?
+  branchCode             String?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  inspectionDate         DateTime?
+  insuranceAmount        Decimal?      @db.Decimal(18, 2)
+  insuranceDate          DateTime?
+  ruhsatNo               String?
+  status                 String        @default("Aktif")
+  trafficInsuranceAmount Decimal?      @db.Decimal(18, 2)
+  trafficInsuranceDate   DateTime?
+  fuelRecords            FuelRecord[]
+  maintenances           Maintenance[]
+  company                Company?      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model Maintenance {
+  id                     String    @id @default(cuid())
+  vehicleId              String
+  date                   DateTime
+  mileage                Int
+  description            String
+  cost                   Decimal   @db.Decimal(18, 2)
+  nextMaintenanceDate    DateTime?
+  nextMaintenanceMileage Int?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  vehicle                Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+}
+
+model FuelRecord {
+  id           String   @id @default(cuid())
+  vehicleId    String
+  date         DateTime
+  mileage      Int
+  liters       Decimal  @db.Decimal(18, 2)
+  costPerLiter Decimal  @db.Decimal(18, 2)
+  totalCost    Decimal  @db.Decimal(18, 2)
+  station      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  vehicle      Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+}
+
+model MailSettings {
+  id        String   @id @default(cuid())
+  companyId String   @unique
+  smtpHost  String?
+  smtpPort  Int?
+  smtpUser  String?
+  smtpPass  String?
+  fromEmail String?
+  fromName  String?
+  updatedAt DateTime @updatedAt
+  company   Company  @relation(fields: [companyId], references: [id])
+}
+
+model MailTemplate {
+  id        String   @id @default(cuid())
+  companyId String?
+  name      String
+  subject   String
+  body      String
+  type      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, type])
+}
+
+model Reconciliation {
+  id                 String    @id @default(cuid())
+  type               RecType
+  status             Status    @default(PENDING)
+  period             String
+  amount             Decimal   @db.Decimal(18, 2)
+  currency           String    @default("TRY")
+  senderId           String
+  receiverId         String
+  notes              String?
+  approvedAt         DateTime?
+  rejectedAt         DateTime?
+  rejectionReason    String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  attachmentUrl      String?
+  emailSentAt        DateTime?
+  emailViewedAt      DateTime?
+  whatsappSentAt     DateTime?
+  whatsappViewedAt   DateTime?
+  portalViewedAt     DateTime?
+  receiverEmail      String?
+  respondedAt        DateTime?
+  responseNote       String?
+  token              String?   @unique
+  attachments        Json?
+  comparisonData     Json?
+  ledgerData         Json?
+  statementData      Json?
+  resultReason       String?
+  viewedByAdminAt    DateTime?
+  emailBouncedAt     DateTime?
+  emailClickedAt     DateTime?
+  emailDeliveredAt   DateTime?
+  emailSpamAt        DateTime?
+  deadline           DateTime?
+  lastReminderAt     DateTime?
+  receiverDifference Json?
+  receiverStatement  Json?
+  reminderCount      Int       @default(0)
+  receiver           Company   @relation("ReceivedReconciliations", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender             Company   @relation("SentReconciliations", fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Contact {
+  id            String   @id @default(cuid())
+  name          String
+  email         String?
+  taxNumber     String?
+  companyId     String
+  city          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  address       String?
+  contactPerson String?
+  district      String?
+  phone         String?
+  taxOffice     String?
+  type          String   @default("Müşteri")
+  defaultKdv    Int?
+  notes         String?
+  paymentTerm   Int?
+  riskLimit     Decimal? @db.Decimal(18, 2)
+  cIskonto1     Decimal? @db.Decimal(18, 2) @default(0)
+  cIskonto2     Decimal? @db.Decimal(18, 2) @default(0)
+  cIskonto3     Decimal? @db.Decimal(18, 2) @default(0)
+  cIskonto4     Decimal? @db.Decimal(18, 2) @default(0)
+  cIskonto5     Decimal? @db.Decimal(18, 2) @default(0)
+  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoices      Invoice[]
+  transactions  Transaction[]
+
+  @@index([companyId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String
+  companyId   String?
+  module      String
+  action      String
+  recordId    String?
+  oldValue    Json?
+  newValue    Json?
+  description String?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+  company     Company? @relation(fields: [companyId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([companyId])
+  @@index([module])
+  @@index([createdAt])
+}
+
+model SubscriptionPlan {
+  id                  String                @id @default(cuid())
+  name                String                @unique
+  price               Decimal               @db.Decimal(18, 2)
+  currency            String                @default("TRY")
+  interval            String                @default("MONTHLY")
+  companyLimit        Int                   @default(1)
+  personnelLimit      Int                   @default(50)
+  reconciliationLimit Int                   @default(100)
+  features            Json?
+  isActive            Boolean               @default(true)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  emailLimit          Int                   @default(1000)
+  whatsappLimit       Int                   @default(100)
+  canUseWhatsApp      Boolean               @default(false)
+  canUseCustomMail    Boolean               @default(false)
+  canUseMaturityTracking Boolean            @default(false)
+  canUseSmartComparison Boolean             @default(false)
+  subscriptions       CompanySubscription[]
+}
+
+model CompanySubscription {
+  id                  String           @id @default(cuid())
+  companyId           String           @unique
+  planId              String
+  status              String           @default("ACTIVE")
+  startDate           DateTime         @default(now())
+  endDate             DateTime
+  companyLimit        Int?
+  personnelLimit      Int?
+  reconciliationLimit Int?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  emailLimit          Int?
+  emailUsed           Int              @default(0)
+  whatsappLimit       Int?
+  whatsappUsed        Int              @default(0)
+  canUseWhatsApp      Boolean          @default(false)
+  canUseCustomMail    Boolean          @default(false)
+  canUseMaturityTracking Boolean       @default(false)
+  canUseSmartComparison Boolean        @default(false)
+  company             Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  plan                SubscriptionPlan @relation(fields: [planId], references: [id])
+}
+
+model CreditTransaction {
+  id          String   @id @default(cuid())
+  companyId   String
+  type        String
+  amount      Int
+  description String?
+  createdAt   DateTime @default(now())
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model CommunicationLog {
+  id        String   @id @default(cuid())
+  companyId String
+  type      String
+  sender    String
+  receiver  String
+  subject   String?
+  content   String
+  status    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model SalaryAttachment {
+  id              String                     @id @default(cuid())
+  personnelId     String
+  executionFileNo String
+  creditorName    String
+  totalAmount     Decimal                    @db.Decimal(18, 2)
+  monthlyAmount   Decimal                    @default(0) @db.Decimal(18, 2)
+  remainingAmount Decimal                    @db.Decimal(18, 2)
+  status          String                     @default("ACTIVE")
+  notes           String?
+  companyId       String
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  executionOffice String?
+  executionQueue  Json?
+  company         Company                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  personnel       Personnel                  @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+  interests       SalaryAttachmentInterest[]
+  payments        SalaryAttachmentPayment[]
+
+  @@index([personnelId])
+  @@index([companyId])
+}
+
+model IntegrationSettings {
+  id                    String   @id @default(cuid())
+  companyId             String   @unique
+  erpType               String   @default("OTHER")
+  apiKey                String   @default(cuid())
+  contactQuery          String?
+  invoiceQuery          String?
+  balanceQuery          String?
+  agingQuery            String?
+  isActive              Boolean  @default(true)
+  syncInterval          Int      @default(60)
+  whatsappNotifications Boolean  @default(false)
+  readReceipts          Boolean  @default(false)
+  allowCustomerUploads  Boolean  @default(true)
+  notifyOnNewData       Boolean  @default(true)
+  autoSendSync          Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  company               Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model SalaryAttachmentPayment {
+  id                 String           @id @default(cuid())
+  salaryAttachmentId String
+  amount             Decimal          @db.Decimal(18, 2)
+  paymentDate        DateTime
+  description        String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  salaryAttachment   SalaryAttachment @relation(fields: [salaryAttachmentId], references: [id], onDelete: Cascade)
+
+  @@index([salaryAttachmentId])
+}
+
+model SalaryAttachmentInterest {
+  id                 String           @id @default(cuid())
+  salaryAttachmentId String
+  amount             Decimal          @db.Decimal(18, 2)
+  interestDate       DateTime
+  description        String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  salaryAttachment   SalaryAttachment @relation(fields: [salaryAttachmentId], references: [id], onDelete: Cascade)
+
+  @@index([salaryAttachmentId])
+}
+
+model AnnualLeave {
+  id          String    @id @default(cuid())
+  personnelId String
+  startDate   DateTime
+  endDate     DateTime
+  days        Int
+  type        String    @default("Yıllık İzin")
+  status      String    @default("Pending")
+  description String?
+  companyId   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  personnel   Personnel @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+
+  @@index([personnelId])
+  @@index([companyId])
+}
+
+model DocumentTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  content     String
+  description String?
+  companyId   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  company     Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model SystemParameter {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  description String?
+  category    String   @default("General")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Feedback {
+  id          String         @id @default(cuid())
+  userId      String
+  companyId   String?
+  type        FeedbackType   @default(REQUEST)
+  title       String
+  description String
+  status      FeedbackStatus @default(PENDING)
+  response    String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyId])
+}
+
+model Puantaj {
+  id          String    @id @default(cuid())
+  personnelId String
+  date        DateTime
+  value       String
+  note        String?
+  companyId   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  personnel   Personnel @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+
+  @@unique([personnelId, date])
+  @@index([personnelId])
+  @@index([companyId])
+  @@index([date])
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum CompanyRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum RecType {
+  BA
+  BS
+  CARI
+  BAKIYESIZ
+}
+
+enum Status {
+  PENDING
+  APPROVED
+  REJECTED
+  DISCREPANCY
+}
+
+enum FeedbackType {
+  BUG
+  REQUEST
+  QUESTION
+  OTHER
+}
+
+enum FeedbackStatus {
+  PENDING
+  REVIEWING
+  SOLVED
+  REJECTED
+}
+
+model TevkifatOran {
+  id        String   @id @default(cuid())
+  oran      String   @unique
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TevkifatTip {
+  id        String   @id @default(cuid())
+  tip       String   @unique
+  code      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Stock {
+  id                      String        @id @default(cuid())
+  code                    String
+  name                    String
+  category                String?
+  type                    String?
+  unit                    String?
+  barcode                 String?
+  name2                   String?
+  gtipCode                String?
+  containerBrand          String?
+  minControl              String?
+  minAmount               Decimal?      @db.Decimal(18, 2)
+  maxControl              String?
+  maxAmount               Decimal?      @db.Decimal(18, 2)
+  serialNo                Boolean       @default(false)
+  lotNo                   Boolean       @default(false)
+  zeroKdvDesc             String?
+  imei                    Boolean       @default(false)
+  detailDesc              String?
+  calcCost                Boolean       @default(true)
+  retailPurchaseKdv       Decimal?      @db.Decimal(18, 2)
+  retailSalesKdv          Decimal?      @db.Decimal(18, 2)
+  wholesalePurchaseKdv    Decimal?      @db.Decimal(18, 2)
+  wholesaleSalesKdv       Decimal?      @db.Decimal(18, 2)
+  purchaseTevkifatRate    Decimal?      @db.Decimal(18, 2)
+  salesTevkifatRate       Decimal?      @db.Decimal(18, 2)
+  purchaseDiscount1       Decimal?      @db.Decimal(18, 2)
+  salesDiscount1          Decimal?      @db.Decimal(18, 2)
+  bandrol                 Boolean       @default(false)
+  productionTime          Int?
+  productionTimeUnit      String?
+  containerType           String?
+  chargerSerialNo         String?
+  medicineType            String?
+  startDate               DateTime?
+  endDate                 DateTime?
+  shelfLife               Int?
+  warrantyTracking        Boolean       @default(false)
+  purchaseTevkifatType    String?
+  salesTevkifatType       String?
+  isSellable              Boolean       @default(true)
+  isPurchasable           Boolean       @default(true)
+  alternativeInSales      Boolean       @default(false)
+  utsDataTransfer         Boolean       @default(false)
+  variant                 Boolean       @default(false)
+  specialMatrah           String?
+  accommodationTax        String?
+  adr                     Boolean       @default(false)
+  investmentIncentiveType String?
+  isOtvIncludedInCost     Boolean       @default(false)
+  otvAmount               Decimal?      @db.Decimal(18, 2)
+  purchaseDiscounts       Json?
+  salesDiscounts          Json?
+  companyId               String
+  company                 Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoiceItems            InvoiceItem[]
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  @@index([companyId])
+  @@index([code])
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String?
+  invoiceDate   DateTime      @default(now())
+  type          String
+  contactId     String
+  contact       Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  companyId     String
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  totalAmount   Decimal       @db.Decimal(18, 2)
+  totalKdv      Decimal       @db.Decimal(18, 2)
+  grandTotal    Decimal       @db.Decimal(18, 2)
+  status        String        @default("Taslak")
+  notes         String?
+  items         InvoiceItem[]
+  transaction   Transaction?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([companyId])
+  @@index([contactId])
+}
+
+model InvoiceItem {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  stockId     String?
+  stock       Stock?    @relation(fields: [stockId], references: [id])
+  description String
+  quantity    Decimal  @db.Decimal(18, 2)
+  unitPrice   Decimal  @db.Decimal(18, 2)
+  amount      Decimal  @db.Decimal(18, 2)
+  kdvRate     Int      @default(0)
+  kdvAmount   Decimal  @db.Decimal(18, 2)
+  totalAmount Decimal  @db.Decimal(18, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([invoiceId])
+  @@index([stockId])
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  date        DateTime @default(now())
+  type        String
+  amount      Decimal  @db.Decimal(18, 2)
+  description String?
+  contactId   String
+  contact     Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoiceId   String?  @unique
+  invoice     Invoice? @relation(fields: [invoiceId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([contactId])
+}
